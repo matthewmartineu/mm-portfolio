@@ -10,23 +10,41 @@ model Model
 /// Stores global environment parameters (such as the root data folder path) used across downstream ingestion queries.
 queryGroup 00_Parameters
 
-	annotation PBI_QueryGroupOrder = 1
+	annotation PBI_QueryGroupOrder = 0
 
 /// Bronze staging layer for raw data ingestion. Connects to local CSV sources via pDataRoot, promotes headers, and enforces text data types across all columns before downstream transformation.
 queryGroup 01_Bronze
 
-	annotation PBI_QueryGroupOrder = 0
+	annotation PBI_QueryGroupOrder = 2
 
 /// Reusable custom Power Query M functions for standardized file ingestion and data quality checks.
 queryGroup 00_Functions
 
-	annotation PBI_QueryGroupOrder = 3
+	annotation PBI_QueryGroupOrder = 1
+
+/// Cleansed, standardized, and typed Star Schema dimensions and facts ready for reporting.
+queryGroup 02_Silver
+
+	annotation PBI_QueryGroupOrder = 4
+
+/// Isolated transaction failures tagged by DAMA-DMBOK dimension, diagnostic reason, and gross dollar exposure.
+queryGroup 03_Quarantine
+
+	annotation PBI_QueryGroupOrder = 4
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode"]
 
-annotation PBI_QueryOrder = ["pDataRoot","Bronze_Sales","fn_IngestCsvAsText","Bronze_Customers","Bronze_Stores","Bronze_Products","Bronze_Dates","Bronze_CurrencyExchange","Bronze_DataCatalog","Bronze_AuditLogs"]
+annotation PBI_QueryOrder = ["pDataRoot","Bronze_Sales","fn_IngestCsvAsText","Bronze_Customers","Bronze_Stores","Bronze_Products","Bronze_Dates","Bronze_CurrencyExchange","Bronze_DataCatalog","Bronze_AuditLogs","Silver_Stores","Silver_Products","Silver_Dates","Silver_CurrencyExchange","Silver_Customers","Stg_Sales_Evaluated","Silver_Sales","Bronze_Quarantine"]
+
+ref table Silver_Stores
+ref table Silver_Products
+ref table Silver_Dates
+ref table Silver_CurrencyExchange
+ref table Silver_Customers
+ref table Silver_Sales
+ref table Bronze_Quarantine
 
 ref cultureInfo en-US
 

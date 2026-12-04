@@ -132,3 +132,131 @@ expression Bronze_AuditLogs =
 
 	annotation PBI_ResultType = Table
 
+expression Stg_Sales_Evaluated =
+		let
+		    Source = Bronze_Sales,
+		    trim = (v as nullable text) as text => if v = null then "" else Text.Trim(v),
+		
+		    // 1. Add deterministic row index (used for fast duplicate detection & QuarantineRecordID)
+		    Indexed = Table.AddIndexColumn(Source, "RowIdx", 1, 1, Int64.Type),
+		
+		    // 2. UNIQUENESS: Find first RowIdx per (OrderKey, LineNumber) and hash-join back
+		    FirstRows = Table.SelectColumns(
+		        Table.Distinct(
+		            Table.SelectColumns(Indexed, {"RowIdx", "OrderKey", "LineNumber"}),
+		            {"OrderKey", "LineNumber"}
+		        ),
+		        {"RowIdx"}
+		    ),
+		    FirstRowsFlagged = Table.Buffer(
+		        Table.AddColumn(FirstRows, "IsFirstOccurrence", each true, type logical)
+		    ),
+		    JoinDupCheck = Table.NestedJoin(Indexed, {"RowIdx"}, FirstRowsFlagged, {"RowIdx"}, "DupMatch", JoinKind.LeftOuter),
+		    ExpandDup = Table.ExpandTableColumn(JoinDupCheck, "DupMatch", {"IsFirstOccurrence"}, {"IsFirstOccurrence"}),
+		
+		    // 3. CONSISTENCY: Buffered dimension-key lookups for O(N) referential integrity checks
+		    ValidCustomers = Table.Buffer(
+		        Table.AddColumn(Table.Distinct(Table.SelectColumns(Bronze_Customers, {"CustomerKey"})), "IsValidCustomer", each true, type logical)
+		    ),
+		    ValidProducts = Table.Buffer(
+		        Table.AddColumn(Table.Distinct(Table.SelectColumns(Bronze_Products, {"ProductKey"})), "IsValidProduct", each true, type logical)
+		    ),
+		    ValidStores = Table.Buffer(
+		        Table.AddColumn(Table.Distinct(Table.SelectColumns(Bronze_Stores, {"StoreKey"})), "IsValidStore", each true, type logical)
+		    ),
+		
+		    JoinCust = Table.NestedJoin(ExpandDup, {"CustomerKey"}, ValidCustomers, {"CustomerKey"}, "CustMatch", JoinKind.LeftOuter),
+		    ExpandCust = Table.ExpandTableColumn(JoinCust, "CustMatch", {"IsValidCustomer"}, {"IsValidCustomer"}),
+		
+		    JoinProd = Table.NestedJoin(ExpandCust, {"ProductKey"}, ValidProducts, {"ProductKey"}, "ProdMatch", JoinKind.LeftOuter),
+		    ExpandProd = Table.ExpandTableColumn(JoinProd, "ProdMatch", {"IsValidProduct"}, {"IsValidProduct"}),
+		
+		    JoinStore = Table.NestedJoin(ExpandProd, {"StoreKey"}, ValidStores, {"StoreKey"}, "StoreMatch", JoinKind.LeftOuter),
+		    ExpandStore = Table.ExpandTableColumn(JoinStore, "StoreMatch", {"IsValidStore"}, {"IsValidStore"}),
+		
+		    // 4. Evaluate all 6 DAMA-DMBOK dimensions safely (try ... otherwise prevents refresh crashes)
+		    TodayDate = Date.From(DateTime.LocalNow()),
+		    Evaluated = Table.AddColumn(
+		        ExpandStore,
+		        "QualityCheck",
+		        each
+		            let
+		                ok  = trim([OrderKey]),
+		                ln  = trim([LineNumber]),
+		                ck  = trim([CustomerKey]),
+		                pk  = trim([ProductKey]),
+		                sk  = trim([StoreKey]),
+		
+		                qty = try Number.FromText(trim([Quantity]), "en-US") otherwise null,
+		                up  = try Number.FromText(trim([UnitPrice]), "en-US") otherwise null,
+		                np  = try Number.FromText(trim([NetPrice]), "en-US") otherwise null,
+		                uc  = try Number.FromText(trim([UnitCost]), "en-US") otherwise null,
+		                ex  = try Number.FromText(trim([ExchangeRate]), "en-US") otherwise null,
+		                od  = try Date.FromText(trim([OrderDate]), "en-US") otherwise null,
+		                dd  = try Date.FromText(trim([DeliveryDate]), "en-US") otherwise null,
+		
+		                missingKey      = (ok = "" or ln = "" or ck = "" or pk = "" or sk = ""),
+		                invalidParse    = (qty = null or up = null or np = null or uc = null or ex = null or od = null or dd = null),
+		                isDuplicate     = ([IsFirstOccurrence] <> true),
+		                accuracyFail    = (not invalidParse) and (qty <= 0 or np <= 0 or uc <= 0 or np < uc),
+		                timelinessFail  = (not invalidParse) and (od > TodayDate or dd < od),
+		                consistencyFail = (ck <> "" and [IsValidCustomer] <> true)
+		                                  or (pk <> "" and [IsValidProduct] <> true)
+		                                  or (sk <> "" and [IsValidStore] <> true),
+		
+		                dim =
+		                    if missingKey then "Completeness"
+		                    else if invalidParse then "Validity"
+		                    else if isDuplicate then "Uniqueness"
+		                    else if accuracyFail then "Accuracy"
+		                    else if timelinessFail then "Timeliness"
+		                    else if consistencyFail then "Consistency"
+		                    else "Pass",
+		
+		                reason =
+		                    if missingKey then
+		                        if ck = "" then "Missing CustomerKey"
+		                        else if pk = "" then "Missing ProductKey"
+		                        else "Missing required transaction key"
+		                    else if invalidParse then "Non-numeric amount or malformed date"
+		                    else if isDuplicate then "Duplicate composite key (OrderKey + LineNumber)"
+		                    else if accuracyFail then
+		                        if qty <= 0 then "Non-positive Quantity (Quantity <= 0)"
+		                        else if np < uc then "Margin inversion (NetPrice < UnitCost)"
+		                        else "Non-positive NetPrice or UnitCost"
+		                    else if timelinessFail then
+		                        if od > TodayDate then "Future OrderDate (> Today)"
+		                        else "Chronological inversion (DeliveryDate < OrderDate)"
+		                    else if consistencyFail then "Orphaned foreign key not found in master dimension"
+		                    else "Passed all 6 DAMA-DMBOK rules",
+		
+		                exposure =
+		                    if dim = "Pass" then 0
+		                    else if qty <> null and np <> null then Number.Abs(qty * np)
+		                    else 0
+		            in
+		                [
+		                    FailureDimension = dim,
+		                    FailureReason = reason,
+		                    QuarantinedGrossSales = exposure
+		                ],
+		        type [FailureDimension = text, FailureReason = text, QuarantinedGrossSales = number]
+		    ),
+		    ExpandedCheck = Table.ExpandRecordColumn(
+		        Evaluated,
+		        "QualityCheck",
+		        {"FailureDimension", "FailureReason", "QuarantinedGrossSales"}
+		    ),
+		    CleanHelperCols = Table.RemoveColumns(
+		        ExpandedCheck,
+		        {"IsFirstOccurrence", "IsValidCustomer", "IsValidProduct", "IsValidStore"}
+		    )
+		in
+		    CleanHelperCols
+	lineageTag: 1e820d08-c6fc-476c-8970-505077c61a2c
+	queryGroup: 01_Bronze
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

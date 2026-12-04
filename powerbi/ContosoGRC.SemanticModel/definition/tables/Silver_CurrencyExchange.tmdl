@@ -1,0 +1,63 @@
+table Silver_CurrencyExchange
+	lineageTag: af765cef-a169-47c1-9f5e-7d903f01e976
+
+	column Date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: cb1d887a-9468-4472-9187-f2b7a88e1483
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column FromCurrency
+		dataType: string
+		lineageTag: e1e53003-f360-4092-9751-4b9368e8e86e
+		summarizeBy: none
+		sourceColumn: FromCurrency
+
+		annotation SummarizationSetBy = Automatic
+
+	column ToCurrency
+		dataType: string
+		lineageTag: a4c9d77b-e40b-4b28-b0ab-1eb90255ffc0
+		summarizeBy: none
+		sourceColumn: ToCurrency
+
+		annotation SummarizationSetBy = Automatic
+
+	column Exchange
+		dataType: double
+		lineageTag: 093ab31f-1576-4bbd-8e3d-a177ea2b4022
+		summarizeBy: sum
+		sourceColumn: Exchange
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition Silver_CurrencyExchange = m
+		mode: import
+		queryGroup: 02_Silver
+		source =
+				let
+				    Source = Bronze_CurrencyExchange,
+				    TypedColumns = Table.TransformColumnTypes(
+				        Source,
+				        {
+				            {"Date", type date},
+				            {"FromCurrency", type text},
+				            {"ToCurrency", type text},
+				            {"Exchange", type number}
+				        },
+				        "en-US"
+				    )
+				in
+				    TypedColumns
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

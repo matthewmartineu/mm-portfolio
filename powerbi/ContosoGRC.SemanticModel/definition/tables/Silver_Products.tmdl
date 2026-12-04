@@ -1,0 +1,159 @@
+table Silver_Products
+	lineageTag: f34b6f49-d822-48ad-8405-3212fe29e7ec
+
+	column ProductKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 09707017-da40-44de-af8e-e0c660dba9c0
+		summarizeBy: count
+		sourceColumn: ProductKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column ProductCode
+		dataType: string
+		lineageTag: 91187f9a-db62-41c0-be73-64e66818655c
+		summarizeBy: none
+		sourceColumn: ProductCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column ProductName
+		dataType: string
+		lineageTag: a0948a5a-0c18-4a62-ae6f-17bb37b6a1e3
+		summarizeBy: none
+		sourceColumn: ProductName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Manufacturer
+		dataType: string
+		lineageTag: 5d8c9969-184f-4845-aef7-a9e8e4af5caf
+		summarizeBy: none
+		sourceColumn: Manufacturer
+
+		annotation SummarizationSetBy = Automatic
+
+	column Brand
+		dataType: string
+		lineageTag: 0c83646a-efb0-4473-8f89-b38d69b34ca6
+		summarizeBy: none
+		sourceColumn: Brand
+
+		annotation SummarizationSetBy = Automatic
+
+	column Color
+		dataType: string
+		lineageTag: 780049be-9cf4-46a4-ba61-5119c1e7e8ff
+		summarizeBy: none
+		sourceColumn: Color
+
+		annotation SummarizationSetBy = Automatic
+
+	column WeightUnit
+		dataType: string
+		lineageTag: 1aa3df5e-6287-4cd5-afa9-9208b4f1ed54
+		summarizeBy: none
+		sourceColumn: WeightUnit
+
+		annotation SummarizationSetBy = Automatic
+
+	column Weight
+		dataType: double
+		lineageTag: dfa6590c-d95e-4247-8440-00c7bfe12e2e
+		summarizeBy: sum
+		sourceColumn: Weight
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Cost
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: d316ed0b-1573-4945-852f-624b86eff26b
+		summarizeBy: sum
+		sourceColumn: Cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column Price
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: 6343cc1e-4f3e-494b-83f1-dc0a0751da39
+		summarizeBy: sum
+		sourceColumn: Price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column CategoryKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 194b0840-63d4-4acd-b24a-5cbe561de6b2
+		summarizeBy: count
+		sourceColumn: CategoryKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column CategoryName
+		dataType: string
+		lineageTag: cfaca9fc-e43b-41ec-9ec6-b0b7adbc74c2
+		summarizeBy: none
+		sourceColumn: CategoryName
+
+		annotation SummarizationSetBy = Automatic
+
+	column SubCategoryKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 67cf1a68-6b9f-41f0-a4df-7ad6ca0ca2f2
+		summarizeBy: count
+		sourceColumn: SubCategoryKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column SubCategoryName
+		dataType: string
+		lineageTag: c7af65b7-a4ea-4733-86d4-172e83cbb3a6
+		summarizeBy: none
+		sourceColumn: SubCategoryName
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Silver_Products = m
+		mode: import
+		queryGroup: 02_Silver
+		source =
+				let
+				    Source = Bronze_Products,
+				    TypedColumns = Table.TransformColumnTypes(
+				        Source,
+				        {
+				            {"ProductKey", Int64.Type},
+				            {"ProductCode", type text},
+				            {"ProductName", type text},
+				            {"Manufacturer", type text},
+				            {"Brand", type text},
+				            {"Color", type text},
+				            {"WeightUnit", type text},
+				            {"Weight", type number},
+				            {"Cost", Currency.Type},
+				            {"Price", Currency.Type},
+				            {"CategoryKey", Int64.Type},
+				            {"CategoryName", type text},
+				            {"SubCategoryKey", Int64.Type},
+				            {"SubCategoryName", type text}
+				        },
+				        "en-US"
+				    )
+				in
+				    TypedColumns
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

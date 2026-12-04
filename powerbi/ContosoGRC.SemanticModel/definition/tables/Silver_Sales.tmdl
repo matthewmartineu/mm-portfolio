@@ -1,0 +1,167 @@
+table Silver_Sales
+	lineageTag: 8b4b75e0-93b6-482d-93ea-0b5c058d8503
+
+	column OrderKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 9b7a407d-ddb1-4ad7-aff9-0f66f181b4be
+		summarizeBy: count
+		sourceColumn: OrderKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column LineNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: 0b3b34b6-7043-4c43-858f-23d953263e9f
+		summarizeBy: sum
+		sourceColumn: LineNumber
+
+		annotation SummarizationSetBy = Automatic
+
+	column OrderDate
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: f82c5a0b-bb92-491f-81fe-72bf17c4d641
+		summarizeBy: none
+		sourceColumn: OrderDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DeliveryDate
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: f9beed04-ba8c-4f44-8d5e-aa8e342400d2
+		summarizeBy: none
+		sourceColumn: DeliveryDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column CustomerKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 718fcd62-3061-44ba-8f50-77d195a772d4
+		summarizeBy: count
+		sourceColumn: CustomerKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column StoreKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 15c4dd5c-c6c6-4719-bb89-2e0942861998
+		summarizeBy: count
+		sourceColumn: StoreKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column ProductKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 1c4da14e-f138-49b2-83f5-a7d25658c659
+		summarizeBy: count
+		sourceColumn: ProductKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: 6574a98a-9839-43e9-bc9c-1900b0687776
+		summarizeBy: sum
+		sourceColumn: Quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column UnitPrice
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: a22e169d-1772-4db6-91e0-9370ada9f7bb
+		summarizeBy: sum
+		sourceColumn: UnitPrice
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column NetPrice
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: 21beb42f-c314-42d9-af96-168c81a11ac3
+		summarizeBy: sum
+		sourceColumn: NetPrice
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column UnitCost
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: df2902ce-0e21-4b01-a779-e4897b929f42
+		summarizeBy: sum
+		sourceColumn: UnitCost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column CurrencyCode
+		dataType: string
+		lineageTag: e65b2233-57d9-4482-b553-411dc829cef8
+		summarizeBy: none
+		sourceColumn: CurrencyCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column ExchangeRate
+		dataType: double
+		lineageTag: 180d4f0d-51d5-497e-a9a6-66b8cbd67681
+		summarizeBy: sum
+		sourceColumn: ExchangeRate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition Silver_Sales = m
+		mode: import
+		queryGroup: 02_Silver
+		source =
+				let
+				    Source = Stg_Sales_Evaluated,
+				    KeepClean = Table.SelectRows(Source, each [FailureDimension] = "Pass"),
+				    RemoveAuditCols = Table.RemoveColumns(
+				        KeepClean,
+				        {"RowIdx", "FailureDimension", "FailureReason", "QuarantinedGrossSales"}
+				    ),
+				    TypedColumns = Table.TransformColumnTypes(
+				        RemoveAuditCols,
+				        {
+				            {"OrderKey", Int64.Type},
+				            {"LineNumber", Int64.Type},
+				            {"OrderDate", type date},
+				            {"DeliveryDate", type date},
+				            {"CustomerKey", Int64.Type},
+				            {"StoreKey", Int64.Type},
+				            {"ProductKey", Int64.Type},
+				            {"Quantity", Int64.Type},
+				            {"UnitPrice", Currency.Type},
+				            {"NetPrice", Currency.Type},
+				            {"UnitCost", Currency.Type},
+				            {"CurrencyCode", type text},
+				            {"ExchangeRate", type number}
+				        },
+				        "en-US"
+				    )
+				in
+				    TypedColumns
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,190 @@
+table Silver_Customers
+	lineageTag: 9b400545-7cca-4f83-8211-6b392e24b89c
+
+	column CustomerKey
+		dataType: int64
+		formatString: 0
+		lineageTag: b890a65a-64c2-45ce-b3d5-a991e10f57fa
+		summarizeBy: count
+		sourceColumn: CustomerKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column GeoAreaKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 9e0255c8-c836-43cf-816b-a9fe29a0775a
+		summarizeBy: count
+		sourceColumn: GeoAreaKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column Continent
+		dataType: string
+		lineageTag: 72031412-917f-4003-b549-c229b60cd804
+		summarizeBy: none
+		sourceColumn: Continent
+
+		annotation SummarizationSetBy = Automatic
+
+	column Gender
+		dataType: string
+		lineageTag: 0d2b038b-cd5d-4452-b18a-6a29565221e0
+		summarizeBy: none
+		sourceColumn: Gender
+
+		annotation SummarizationSetBy = Automatic
+
+	column GivenName
+		dataType: string
+		lineageTag: f5948ce7-e70f-4b39-a51f-648891b31b70
+		summarizeBy: none
+		sourceColumn: GivenName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Surname
+		dataType: string
+		lineageTag: 68a62ed3-174c-4b95-b40e-405c85c84b2f
+		summarizeBy: none
+		sourceColumn: Surname
+
+		annotation SummarizationSetBy = Automatic
+
+	column StreetAddress
+		dataType: string
+		lineageTag: ba4eb7a7-7f68-4bc0-af1c-5fa0acaf55b5
+		summarizeBy: none
+		sourceColumn: StreetAddress
+
+		annotation SummarizationSetBy = Automatic
+
+	column City
+		dataType: string
+		lineageTag: 793fe769-24d4-41fb-aa21-2b5dfa1ad25d
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = Automatic
+
+	column State
+		dataType: string
+		lineageTag: ce1874b4-0da5-4489-a396-13d6b25d6edf
+		summarizeBy: none
+		sourceColumn: State
+
+		annotation SummarizationSetBy = Automatic
+
+	column StateFull
+		dataType: string
+		lineageTag: ebcce45c-f936-4682-853c-40e8fa968ee3
+		summarizeBy: none
+		sourceColumn: StateFull
+
+		annotation SummarizationSetBy = Automatic
+
+	column ZipCode
+		dataType: string
+		lineageTag: 989dd1d9-a46a-4cf1-b3c8-a39fbb0abac1
+		summarizeBy: none
+		sourceColumn: ZipCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column Country
+		dataType: string
+		lineageTag: 3d3ecd6d-7125-46a4-a526-a32b20cdbb86
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = Automatic
+
+	column CountryFull
+		dataType: string
+		lineageTag: 24ded907-8f3b-469a-80c0-267cfb9bbba9
+		summarizeBy: none
+		sourceColumn: CountryFull
+
+		annotation SummarizationSetBy = Automatic
+
+	column Birthday
+		dataType: int64
+		formatString: 0
+		lineageTag: c365d230-3bec-4d8f-a27f-16a0610ac95d
+		summarizeBy: sum
+		sourceColumn: Birthday
+
+		annotation SummarizationSetBy = Automatic
+
+	column Age
+		dataType: int64
+		formatString: 0
+		lineageTag: 170c4c05-3ece-4af1-9fd3-9825f9d15e51
+		summarizeBy: sum
+		sourceColumn: Age
+
+		annotation SummarizationSetBy = Automatic
+
+	column Occupation
+		dataType: string
+		lineageTag: 3ec56fda-ac9c-4b1c-b92b-a08245e61878
+		summarizeBy: none
+		sourceColumn: Occupation
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Silver_Customers = m
+		mode: import
+		queryGroup: 02_Silver
+		source =
+				let
+				    Source = Bronze_Customers,
+				
+				    // 1. Data Minimization: Keep analytical & RLS attributes; drop home GPS & unused PII
+				    SelectColumns = Table.SelectColumns(
+				        Source,
+				        {
+				            "CustomerKey", "GeoAreaKey", "Continent", "Gender",
+				            "GivenName", "Surname", "StreetAddress",
+				            "City", "State", "StateFull", "ZipCode", "Country", "CountryFull",
+				            "Birthday", "Age", "Occupation"
+				        }
+				    ),
+				
+				    // 2. Enforce PII Masking Policies matching Data_Catalog_Metadata.csv
+				    ApplyPIIMasking = Table.TransformColumns(
+				        SelectColumns,
+				        {
+				            {"GivenName", each if _ = null or Text.Trim(_) = "" then "" else Text.Start(Text.Trim(_), 1) & "***", type text},
+				            {"Surname", each if _ = null or Text.Trim(_) = "" then "" else Text.Start(Text.Trim(_), 1) & "***", type text},
+				            {"StreetAddress", each "[REDACTED]", type text},
+				            {"Birthday", each Date.Year(Date.FromText(Text.Trim(_), "en-US")), Int64.Type}
+				        }
+				    ),
+				
+				    // 3. Enforce clean Star Schema types
+				    TypedColumns = Table.TransformColumnTypes(
+				        ApplyPIIMasking,
+				        {
+				            {"CustomerKey", Int64.Type},
+				            {"GeoAreaKey", Int64.Type},
+				            {"Continent", type text},
+				            {"Gender", type text},
+				            {"City", type text},
+				            {"State", type text},
+				            {"StateFull", type text},
+				            {"ZipCode", type text},
+				            {"Country", type text},
+				            {"CountryFull", type text},
+				            {"Age", Int64.Type},
+				            {"Occupation", type text}
+				        },
+				        "en-US"
+				    )
+				in
+				    TypedColumns
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

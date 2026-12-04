@@ -1,0 +1,186 @@
+table Silver_Dates
+	lineageTag: cee786eb-88c3-4318-b74b-f9daf3221625
+
+	column Date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 41a759d0-41a8-4512-9314-8ab2dd67c0bf
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DateKey
+		dataType: int64
+		formatString: 0
+		lineageTag: af376b88-c73a-43f1-a555-37dc8065a52f
+		summarizeBy: count
+		sourceColumn: DateKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 9fdb0bdf-42d7-4c06-8558-4298055e1046
+		summarizeBy: sum
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearQuarter
+		dataType: string
+		lineageTag: 52c09b55-a0b8-4169-8bfb-bb7b8390b36f
+		summarizeBy: none
+		sourceColumn: YearQuarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearQuarterNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: ed1ef907-3b35-4848-b5d4-d3cc27c6af0c
+		summarizeBy: sum
+		sourceColumn: YearQuarterNumber
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quarter
+		dataType: string
+		lineageTag: 619b359d-d990-4240-b5f7-a2c6c159a9e6
+		summarizeBy: none
+		sourceColumn: Quarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonth
+		dataType: string
+		lineageTag: 5ec9d56f-e5b6-461d-983c-77a15ff4512c
+		summarizeBy: none
+		sourceColumn: YearMonth
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonthShort
+		dataType: string
+		lineageTag: 1cd5d11c-d13b-4e6f-a698-bbe76535e750
+		summarizeBy: none
+		sourceColumn: YearMonthShort
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonthNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: a1ff47c5-78e6-46bb-98f1-46897d5dc977
+		summarizeBy: sum
+		sourceColumn: YearMonthNumber
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: string
+		lineageTag: 3ff36eee-4d01-4663-9701-a72f3aef9058
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthShort
+		dataType: string
+		lineageTag: 3a482109-b801-4985-834d-27a743bf6609
+		summarizeBy: none
+		sourceColumn: MonthShort
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: 960d8128-9866-411d-b092-dfdd5a3df2eb
+		summarizeBy: sum
+		sourceColumn: MonthNumber
+
+		annotation SummarizationSetBy = Automatic
+
+	column DayofWeek
+		dataType: string
+		lineageTag: 1bb52716-95b4-44f8-8f8a-0ad80866ea2d
+		summarizeBy: none
+		sourceColumn: DayofWeek
+
+		annotation SummarizationSetBy = Automatic
+
+	column DayofWeekShort
+		dataType: string
+		lineageTag: 64aa25e7-2de1-4540-929d-f6d60546453b
+		summarizeBy: none
+		sourceColumn: DayofWeekShort
+
+		annotation SummarizationSetBy = Automatic
+
+	column DayofWeekNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: 6375c8d6-6444-4144-9c3f-adb6bc19eb74
+		summarizeBy: sum
+		sourceColumn: DayofWeekNumber
+
+		annotation SummarizationSetBy = Automatic
+
+	column WorkingDay
+		dataType: int64
+		formatString: 0
+		lineageTag: b80411e1-0222-4d4f-88de-30a87342410e
+		summarizeBy: sum
+		sourceColumn: WorkingDay
+
+		annotation SummarizationSetBy = Automatic
+
+	column WorkingDayNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: 782edbdd-7da6-4bfd-b853-111338ab856c
+		summarizeBy: sum
+		sourceColumn: WorkingDayNumber
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Silver_Dates = m
+		mode: import
+		queryGroup: 02_Silver
+		source =
+				let
+				    Source = Bronze_Dates,
+				    TypedColumns = Table.TransformColumnTypes(
+				        Source,
+				        {
+				            {"Date", type date},
+				            {"DateKey", Int64.Type},
+				            {"Year", Int64.Type},
+				            {"YearQuarter", type text},
+				            {"YearQuarterNumber", Int64.Type},
+				            {"Quarter", type text},
+				            {"YearMonth", type text},
+				            {"YearMonthShort", type text},
+				            {"YearMonthNumber", Int64.Type},
+				            {"Month", type text},
+				            {"MonthShort", type text},
+				            {"MonthNumber", Int64.Type},
+				            {"DayofWeek", type text},
+				            {"DayofWeekShort", type text},
+				            {"DayofWeekNumber", Int64.Type},
+				            {"WorkingDay", Int64.Type},
+				            {"WorkingDayNumber", Int64.Type}
+				        },
+				        "en-US"
+				    )
+				in
+				    TypedColumns
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,159 @@
+table Silver_Stores
+	lineageTag: a7b75b16-4377-4a25-b617-424c2847703b
+
+	column StoreKey
+		dataType: int64
+		formatString: 0
+		lineageTag: aeaf4334-46c5-45df-a3fb-05154ec6f787
+		summarizeBy: count
+		sourceColumn: StoreKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column StoreCode
+		dataType: int64
+		formatString: 0
+		lineageTag: 1d84eac8-342a-4825-b71b-0a6bd4634567
+		summarizeBy: count
+		sourceColumn: StoreCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column GeoAreaKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 433b5fb3-f586-4cea-b032-efa60d8d6e05
+		summarizeBy: count
+		sourceColumn: GeoAreaKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column CountryCode
+		dataType: string
+		lineageTag: 5589f47d-23ee-4bdd-85d0-381a57e89380
+		summarizeBy: none
+		sourceColumn: CountryCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column CountryName
+		dataType: string
+		lineageTag: e1f43a92-2943-45bc-a5b2-d2a459acd709
+		summarizeBy: none
+		sourceColumn: CountryName
+
+		annotation SummarizationSetBy = Automatic
+
+	column State
+		dataType: string
+		lineageTag: bc719cc0-c634-4372-9ced-bc753f4ab1c7
+		summarizeBy: none
+		sourceColumn: State
+
+		annotation SummarizationSetBy = Automatic
+
+	column OpenDate
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 0b03b570-5811-4765-a9a4-ab58ebc52462
+		summarizeBy: none
+		sourceColumn: OpenDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column CloseDate
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: fa87acb8-48db-4594-b22b-4614dd3b0c8b
+		summarizeBy: none
+		sourceColumn: CloseDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Description
+		dataType: string
+		lineageTag: 4d5a0186-5e02-4e5a-94b1-f774ed4f9cf4
+		summarizeBy: none
+		sourceColumn: Description
+
+		annotation SummarizationSetBy = Automatic
+
+	column SquareMeters
+		dataType: int64
+		formatString: 0
+		lineageTag: d4bd08f2-bdda-43fa-96ae-55e00118533d
+		summarizeBy: sum
+		sourceColumn: SquareMeters
+
+		annotation SummarizationSetBy = Automatic
+
+	column Status
+		dataType: string
+		lineageTag: 0122d586-67d3-4846-bae5-c09ab8594b36
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Silver_Stores = m
+		mode: import
+		queryGroup: 02_Silver
+		source =
+				let
+				    // 1. Reference Bronze_Stores (never read the raw CSV twice!)
+				    Source = Bronze_Stores,
+				
+				    // 2. Consistency Rule: Standardize fragmented US country names
+				    StandardizeCountry = Table.TransformColumns(
+				        Source,
+				        {
+				            {
+				                "CountryName",
+				                each if List.Contains({"US", "U.S.", "USA"}, Text.Trim(_))
+				                     then "United States"
+				                     else Text.Trim(_),
+				                type text
+				            }
+				        }
+				    ),
+				
+				    // 3. Validity Rule: Replace blank Status with "Online" or "Open"
+				    StandardizeStatus = Table.ReplaceValue(
+				        StandardizeCountry,
+				        each [Status],
+				        each if [CountryName] = "Online" then "Online"
+				             else if [Status] = null or Text.Trim([Status]) = "" then "Open"
+				             else Text.Trim([Status]),
+				        Replacer.ReplaceValue,
+				        {"Status"}
+				    ),
+				
+				    // 4. Convert text columns to proper Star Schema types ("en-US" for M/D/YYYY dates)
+				    TypedColumns = Table.TransformColumnTypes(
+				        StandardizeStatus,
+				        {
+				            {"StoreKey", Int64.Type},
+				            {"StoreCode", Int64.Type},
+				            {"GeoAreaKey", Int64.Type},
+				            {"CountryCode", type text},
+				            {"CountryName", type text},
+				            {"State", type text},
+				            {"OpenDate", type date},
+				            {"CloseDate", type date},
+				            {"Description", type text},
+				            {"SquareMeters", Int64.Type},
+				            {"Status", type text}
+				        },
+				        "en-US"
+				    )
+				in
+				    TypedColumns
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,184 @@
+table Bronze_Quarantine
+	lineageTag: 3baf5ec4-241d-4c0c-b460-5b061d92104b
+
+	column OrderKey
+		dataType: string
+		lineageTag: bade0b2b-3582-4b5b-9b10-343bfd088e77
+		summarizeBy: none
+		sourceColumn: OrderKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column LineNumber
+		dataType: string
+		lineageTag: 1d26ce50-92e8-4de7-8e2a-7d75e547a223
+		summarizeBy: none
+		sourceColumn: LineNumber
+
+		annotation SummarizationSetBy = Automatic
+
+	column OrderDate
+		dataType: string
+		lineageTag: cae7538f-244b-43ac-8075-44147cb25dce
+		summarizeBy: none
+		sourceColumn: OrderDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column DeliveryDate
+		dataType: string
+		lineageTag: e21fee0a-0622-4bb4-9b17-bd0e3c29927f
+		summarizeBy: none
+		sourceColumn: DeliveryDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column CustomerKey
+		dataType: string
+		lineageTag: 3b448dd9-37db-485c-9f7c-070609f894d7
+		summarizeBy: none
+		sourceColumn: CustomerKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column StoreKey
+		dataType: string
+		lineageTag: 54214d82-e834-4cc7-b4d3-d7d6d50dc702
+		summarizeBy: none
+		sourceColumn: StoreKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column ProductKey
+		dataType: string
+		lineageTag: 38529387-872a-453c-8793-eacb847d5951
+		summarizeBy: none
+		sourceColumn: ProductKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quantity
+		dataType: string
+		lineageTag: 4dd84cf0-95e6-49d8-84be-67455f39a5b0
+		summarizeBy: none
+		sourceColumn: Quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column UnitPrice
+		dataType: string
+		lineageTag: ba2647be-de20-4c99-b637-9d7e1a48ad44
+		summarizeBy: none
+		sourceColumn: UnitPrice
+
+		annotation SummarizationSetBy = Automatic
+
+	column NetPrice
+		dataType: string
+		lineageTag: c66ff2de-e044-4af6-9b2a-0640a921838a
+		summarizeBy: none
+		sourceColumn: NetPrice
+
+		annotation SummarizationSetBy = Automatic
+
+	column UnitCost
+		dataType: string
+		lineageTag: c1b1e976-0230-475d-82e5-408291fecbe5
+		summarizeBy: none
+		sourceColumn: UnitCost
+
+		annotation SummarizationSetBy = Automatic
+
+	column CurrencyCode
+		dataType: string
+		lineageTag: 970d9252-76de-4742-9880-ebee020bc13e
+		summarizeBy: none
+		sourceColumn: CurrencyCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column ExchangeRate
+		dataType: string
+		lineageTag: 6aac0bb0-66a5-4452-a433-9993093fa027
+		summarizeBy: none
+		sourceColumn: ExchangeRate
+
+		annotation SummarizationSetBy = Automatic
+
+	column FailureDimension
+		dataType: string
+		lineageTag: 3d99199a-c205-4360-b42c-935a7fe78709
+		summarizeBy: none
+		sourceColumn: FailureDimension
+
+		annotation SummarizationSetBy = Automatic
+
+	column FailureReason
+		dataType: string
+		lineageTag: 01c5fa8a-b82e-4547-b9bd-366f303ca7dd
+		summarizeBy: none
+		sourceColumn: FailureReason
+
+		annotation SummarizationSetBy = Automatic
+
+	column QuarantinedGrossSales
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: 1f9724f5-1065-4b86-a6bb-ec46803c35bf
+		summarizeBy: sum
+		sourceColumn: QuarantinedGrossSales
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column QuarantineRecordID
+		dataType: string
+		lineageTag: 2f528d4d-9f6c-43d8-9f0b-634075700252
+		summarizeBy: none
+		sourceColumn: QuarantineRecordID
+
+		annotation SummarizationSetBy = Automatic
+
+	column QuarantineStatus
+		dataType: string
+		lineageTag: 5a09af87-42b5-4cfb-936c-00acd380e691
+		summarizeBy: none
+		sourceColumn: QuarantineStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Bronze_Quarantine = m
+		mode: import
+		queryGroup: 03_Quarantine
+		source =
+				let
+				    Source = Stg_Sales_Evaluated,
+				    KeepFailed = Table.SelectRows(Source, each [FailureDimension] <> "Pass"),
+				    AddQuarantineID = Table.AddColumn(
+				        KeepFailed,
+				        "QuarantineRecordID",
+				        each "QR-" & Text.PadStart(Text.From([RowIdx]), 6, "0"),
+				        type text
+				    ),
+				    AddStatus = Table.AddColumn(
+				        AddQuarantineID,
+				        "QuarantineStatus",
+				        each "Open",
+				        type text
+				    ),
+				    RemoveRowIdx = Table.RemoveColumns(AddStatus, {"RowIdx"}),
+				    TypedColumns = Table.TransformColumnTypes(
+				        RemoveRowIdx,
+				        {
+				            {"QuarantinedGrossSales", Currency.Type}
+				        },
+				        "en-US"
+				    )
+				in
+				    TypedColumns
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
