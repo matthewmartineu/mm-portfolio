@@ -1,0 +1,134 @@
+/// Root folder path for local Contoso raw-edited and synthetic governance CSV datasets.
+expression pDataRoot = "C:\Users\matth\AntigravityProjects\Portfolio\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 7c0485e5-9494-430c-ab8d-195fd9014cfa
+	queryGroup: 00_Parameters
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+expression Bronze_Sales =
+		let
+		    Source = fn_IngestCsvAsText("raw-edited", "sales.csv")
+		in
+		    Source
+	lineageTag: 1bd734a3-8ea5-483a-a3c0-5635f9b19d6c
+	queryGroup: 01_Bronze
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression fn_IngestCsvAsText =
+		(subfolder as text, fileName as text) as table =>
+		let
+		    // 1. Build full path dynamically from pDataRoot
+		    FilePath = pDataRoot & "\" & subfolder & "\" & fileName,
+		
+		    // 2. Read CSV as UTF-8 respecting quoted commas
+		    Source = Csv.Document(
+		        File.Contents(FilePath),
+		        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+		    ),
+		
+		    // 3. Promote first row to column headers
+		    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+		
+		    // 4. Force EVERY column strictly to text for fault-tolerant Bronze staging
+		    AllColumnsAsText = Table.TransformColumnTypes(
+		        PromotedHeaders,
+		        List.Transform(Table.ColumnNames(PromotedHeaders), each {_, type text})
+		    )
+		in
+		    AllColumnsAsText
+	lineageTag: ae91ff99-0ae6-4927-b817-343362af3ffa
+	queryGroup: 00_Functions
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Function
+
+expression Bronze_Customers =
+		let
+		    Source = fn_IngestCsvAsText("raw-edited", "customer.csv")
+		in
+		    Source
+	lineageTag: 20353c38-3491-4cff-a7df-abb3e92d45c2
+	queryGroup: 01_Bronze
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression Bronze_Stores =
+		let
+		    Source = fn_IngestCsvAsText("raw-edited", "store.csv")
+		in
+		    Source
+	lineageTag: c877e54a-e03a-4655-9d97-a1948320f3ae
+	queryGroup: 01_Bronze
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression Bronze_Products =
+		let
+		    Source = fn_IngestCsvAsText("raw-edited", "product.csv")
+		in
+		    Source
+	lineageTag: b99a873a-6157-43a3-a4ae-fa05dfd1597f
+	queryGroup: 01_Bronze
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression Bronze_Dates =
+		let
+		    Source = fn_IngestCsvAsText("raw-edited", "date.csv")
+		in
+		    Source
+	lineageTag: c925c126-0e12-4845-91bb-3030b17cda10
+	queryGroup: 01_Bronze
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression Bronze_CurrencyExchange =
+		let
+		    Source = fn_IngestCsvAsText("raw-edited", "currencyexchange.csv")
+		in
+		    Source
+	lineageTag: 3390b58b-f39e-45bf-96c5-dcb2f68113c4
+	queryGroup: 01_Bronze
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression Bronze_DataCatalog =
+		let
+		    Source = fn_IngestCsvAsText("synthetic", "Data_Catalog_Metadata.csv")
+		in
+		    Source
+	lineageTag: 556850bc-db00-474f-9666-2cf3dc9859dc
+	queryGroup: 01_Bronze
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression Bronze_AuditLogs =
+		let
+		    Source = fn_IngestCsvAsText("synthetic", "AuditLogs.csv")
+		in
+		    Source
+	lineageTag: d61129aa-37c7-4d97-9052-4f6fa7f1d931
+	queryGroup: 01_Bronze
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
