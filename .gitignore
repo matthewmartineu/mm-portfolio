@@ -1,0 +1,26 @@
+# Unedited original datasets and local raw-edited CSVs
+RawData/
+data/raw-edited/*.csv
+
+# Local agent, planning, and context files
+AGENTS.md
+PROJECT_STATE.md
+historical-context/
+
+# Power BI Desktop (.pbip) local cache and user settings
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+**/.pbi/unappliedChanges.json
+
+# Python / Jupyter / ML artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
