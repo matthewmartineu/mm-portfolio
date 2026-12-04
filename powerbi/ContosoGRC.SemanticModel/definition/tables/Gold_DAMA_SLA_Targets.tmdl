@@ -1,0 +1,66 @@
+table Gold_DAMA_SLA_Targets
+	lineageTag: 1197ae62-a1bb-402b-bc8c-f5733e8f86bf
+
+	column DAMA_Dimension
+		dataType: string
+		lineageTag: 29090a9c-6758-4e26-95e0-6a0670014e56
+		summarizeBy: none
+		sourceColumn: DAMA_Dimension
+
+		annotation SummarizationSetBy = Automatic
+
+	column DisplayOrder
+		dataType: int64
+		formatString: 0
+		lineageTag: 5d62d28c-c53e-4332-80c6-c4901c66cb73
+		summarizeBy: sum
+		sourceColumn: DisplayOrder
+
+		annotation SummarizationSetBy = Automatic
+
+	column TargetSLA
+		dataType: double
+		lineageTag: 6a5d38dc-bc53-4166-9c56-998b7d90f115
+		summarizeBy: sum
+		sourceColumn: TargetSLA
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column ControlObjective
+		dataType: string
+		lineageTag: 6da0fcd9-bbdb-4360-8a55-d41c7a17d477
+		summarizeBy: none
+		sourceColumn: ControlObjective
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Gold_DAMA_SLA_Targets = m
+		mode: import
+		queryGroup: 05_Gold
+		source =
+				let
+				    Source = #table(
+				        type table [
+				            DAMA_Dimension = text,
+				            DisplayOrder = Int64.Type,
+				            TargetSLA = Percentage.Type,
+				            ControlObjective = text
+				        ],
+				        {
+				            {"Completeness", 1, 0.995, "All required foreign and composite keys populated"},
+				            {"Accuracy",     2, 1.000, "Positive quantities and NetPrice >= UnitCost"},
+				            {"Consistency",  3, 0.980, "Standardized country codes and valid master references"},
+				            {"Validity",     4, 0.990, "Valid numeric amounts and calendar date formats"},
+				            {"Uniqueness",   5, 1.000, "No duplicate OrderKey + LineNumber records"},
+				            {"Timeliness",   6, 1.000, "No future OrderDates or DeliveryDate < OrderDate"}
+				        }
+				    )
+				in
+				    Source
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

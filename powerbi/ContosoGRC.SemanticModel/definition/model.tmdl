@@ -32,11 +32,21 @@ queryGroup 03_Quarantine
 
 	annotation PBI_QueryGroupOrder = 4
 
+/// Enterprise metadata catalog and IIA Three Lines security audit telemetry.
+queryGroup 04_Governance_Audit
+
+	annotation PBI_QueryGroupOrder = 5
+
+/// Business-ready governance targets and aggregated assurance reference tables.
+queryGroup 05_Gold
+
+	annotation PBI_QueryGroupOrder = 6
+
 annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode"]
 
-annotation PBI_QueryOrder = ["pDataRoot","Bronze_Sales","fn_IngestCsvAsText","Bronze_Customers","Bronze_Stores","Bronze_Products","Bronze_Dates","Bronze_CurrencyExchange","Bronze_DataCatalog","Bronze_AuditLogs","Silver_Stores","Silver_Products","Silver_Dates","Silver_CurrencyExchange","Silver_Customers","Stg_Sales_Evaluated","Silver_Sales","Bronze_Quarantine"]
+annotation PBI_QueryOrder = ["pDataRoot","Bronze_Sales","fn_IngestCsvAsText","Bronze_Customers","Bronze_Stores","Bronze_Products","Bronze_Dates","Bronze_CurrencyExchange","Bronze_DataCatalog","Bronze_AuditLogs","Silver_Stores","Silver_Products","Silver_Dates","Silver_CurrencyExchange","Silver_Customers","Stg_Sales_Evaluated","Silver_Sales","Bronze_Quarantine","Silver_DataCatalog","Silver_AuditLogs","Gold_DAMA_SLA_Targets"]
 
 ref table Silver_Stores
 ref table Silver_Products
@@ -45,6 +55,9 @@ ref table Silver_CurrencyExchange
 ref table Silver_Customers
 ref table Silver_Sales
 ref table Bronze_Quarantine
+ref table Silver_DataCatalog
+ref table Silver_AuditLogs
+ref table Gold_DAMA_SLA_Targets
 
 ref cultureInfo en-US
 

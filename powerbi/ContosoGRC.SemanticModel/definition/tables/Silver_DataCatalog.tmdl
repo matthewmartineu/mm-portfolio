@@ -1,0 +1,151 @@
+table Silver_DataCatalog
+	lineageTag: fe30a51b-797d-4126-bcd3-fa5cdeb80993
+
+	column Layer
+		dataType: string
+		lineageTag: 9af9e032-52f2-4a4a-a9f8-df09caf6ce5e
+		summarizeBy: none
+		sourceColumn: Layer
+
+		annotation SummarizationSetBy = Automatic
+
+	column TableName
+		dataType: string
+		lineageTag: a5570d48-1b9c-4eba-895c-48708c098ac6
+		summarizeBy: none
+		sourceColumn: TableName
+
+		annotation SummarizationSetBy = Automatic
+
+	column ColumnName
+		dataType: string
+		lineageTag: 30807ce1-d13c-495d-bdf9-115ff72900d1
+		summarizeBy: none
+		sourceColumn: ColumnName
+
+		annotation SummarizationSetBy = Automatic
+
+	column BusinessName
+		dataType: string
+		lineageTag: f3fab2ab-1c43-4a37-beb2-88fbe642cd67
+		summarizeBy: none
+		sourceColumn: BusinessName
+
+		annotation SummarizationSetBy = Automatic
+
+	column DataType
+		dataType: string
+		lineageTag: 7666b9ce-1918-434c-a1ec-c470debb1100
+		summarizeBy: none
+		sourceColumn: DataType
+
+		annotation SummarizationSetBy = Automatic
+
+	column DataClassification
+		dataType: string
+		lineageTag: 2bb4e59a-7605-46be-b27f-3a93212136b1
+		summarizeBy: none
+		sourceColumn: DataClassification
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsPII
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 9cbbc06b-bb12-4964-9518-763ade27270f
+		summarizeBy: none
+		sourceColumn: IsPII
+
+		annotation SummarizationSetBy = Automatic
+
+	column MaskingPolicy
+		dataType: string
+		lineageTag: 94d3abca-ef75-48d3-9333-9112b9f3f821
+		summarizeBy: none
+		sourceColumn: MaskingPolicy
+
+		annotation SummarizationSetBy = Automatic
+
+	column DAMA_Dimension
+		dataType: string
+		lineageTag: cc5b13e7-6e54-445c-9478-e34fd40ab619
+		summarizeBy: none
+		sourceColumn: DAMA_Dimension
+
+		annotation SummarizationSetBy = Automatic
+
+	column QualityRuleDescription
+		dataType: string
+		lineageTag: 7e48e807-6000-4152-8e20-ecd63cf4f3bf
+		summarizeBy: none
+		sourceColumn: QualityRuleDescription
+
+		annotation SummarizationSetBy = Automatic
+
+	column TargetSLA
+		dataType: double
+		lineageTag: 3ad846d2-4a03-4692-a20f-c96eb5c62d24
+		summarizeBy: sum
+		sourceColumn: TargetSLA
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column DataOwner
+		dataType: string
+		lineageTag: d6bb13d8-c89a-47d0-a76e-a7653de9b0d7
+		summarizeBy: none
+		sourceColumn: DataOwner
+
+		annotation SummarizationSetBy = Automatic
+
+	column DataSteward
+		dataType: string
+		lineageTag: 2b3bd5fe-1a43-4c6c-9d18-1d5b21255f28
+		summarizeBy: none
+		sourceColumn: DataSteward
+
+		annotation SummarizationSetBy = Automatic
+
+	column UpstreamSource
+		dataType: string
+		lineageTag: c5ce0c0a-2e7b-4727-b764-e02966445a39
+		summarizeBy: none
+		sourceColumn: UpstreamSource
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Silver_DataCatalog = m
+		mode: import
+		queryGroup: 04_Governance_Audit
+		source =
+				let
+				    Source = Bronze_DataCatalog,
+				    TypedColumns = Table.TransformColumnTypes(
+				        Source,
+				        {
+				            {"Layer", type text},
+				            {"TableName", type text},
+				            {"ColumnName", type text},
+				            {"BusinessName", type text},
+				            {"DataType", type text},
+				            {"DataClassification", type text},
+				            {"IsPII", type logical},
+				            {"MaskingPolicy", type text},
+				            {"DAMA_Dimension", type text},
+				            {"QualityRuleDescription", type text},
+				            {"TargetSLA", Percentage.Type},
+				            {"DataOwner", type text},
+				            {"DataSteward", type text},
+				            {"UpstreamSource", type text}
+				        },
+				        "en-US"
+				    )
+				in
+				    TypedColumns
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

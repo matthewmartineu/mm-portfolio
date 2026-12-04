@@ -1,0 +1,201 @@
+table Silver_AuditLogs
+	lineageTag: 5d76630e-5f22-4709-b9f2-a82e27ea9da8
+
+	column LogID
+		dataType: string
+		lineageTag: b3a3a778-2915-426d-a7be-9f3bc5edd411
+		summarizeBy: none
+		sourceColumn: LogID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Timestamp
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 1d9e8040-2f9b-46af-8a93-df9930a3e13b
+		summarizeBy: none
+		sourceColumn: Timestamp
+
+		annotation SummarizationSetBy = Automatic
+
+	column UserPrincipalName
+		dataType: string
+		lineageTag: bb911705-8045-406c-9e33-94416482df7f
+		summarizeBy: none
+		sourceColumn: UserPrincipalName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Role
+		dataType: string
+		lineageTag: 682ef281-9743-4e84-940f-d6f6951d6ae9
+		summarizeBy: none
+		sourceColumn: Role
+
+		annotation SummarizationSetBy = Automatic
+
+	column Department
+		dataType: string
+		lineageTag: 8bad8a09-2fd9-4657-86fe-6b480c34b0ef
+		summarizeBy: none
+		sourceColumn: Department
+
+		annotation SummarizationSetBy = Automatic
+
+	column TargetLayer
+		dataType: string
+		lineageTag: 89bbd8ea-c214-409f-bbee-6b972d698425
+		summarizeBy: none
+		sourceColumn: TargetLayer
+
+		annotation SummarizationSetBy = Automatic
+
+	column TargetAsset
+		dataType: string
+		lineageTag: 5520b7d5-814b-495c-9d91-06d78915aac1
+		summarizeBy: none
+		sourceColumn: TargetAsset
+
+		annotation SummarizationSetBy = Automatic
+
+	column ActionType
+		dataType: string
+		lineageTag: a090d937-f0bd-42ae-8239-75d3694ee7d4
+		summarizeBy: none
+		sourceColumn: ActionType
+
+		annotation SummarizationSetBy = Automatic
+
+	column RowsReturned
+		dataType: int64
+		formatString: 0
+		lineageTag: 908a851a-14c9-450e-8904-dad56b1d5a5d
+		summarizeBy: sum
+		sourceColumn: RowsReturned
+
+		annotation SummarizationSetBy = Automatic
+
+	column ExecutionDurationMs
+		dataType: int64
+		formatString: 0
+		lineageTag: e7ec3b01-7e7e-485b-bed1-0e5813280e97
+		summarizeBy: sum
+		sourceColumn: ExecutionDurationMs
+
+		annotation SummarizationSetBy = Automatic
+
+	column ClientIP
+		dataType: string
+		lineageTag: f24b14d8-a33b-46e0-9d6f-f2cf80b37620
+		summarizeBy: none
+		sourceColumn: ClientIP
+
+		annotation SummarizationSetBy = Automatic
+
+	column AccessedPII
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 1fbc1ca2-3ad9-418e-9044-6bda6ac62a2a
+		summarizeBy: none
+		sourceColumn: AccessedPII
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsApprovedChange
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 365109af-b466-49e7-873b-a5736b88bdb6
+		summarizeBy: none
+		sourceColumn: IsApprovedChange
+
+		annotation SummarizationSetBy = Automatic
+
+	column AnomalyCategory
+		dataType: string
+		lineageTag: d959b172-a17e-48aa-abbe-66e0f34f5dc7
+		summarizeBy: none
+		sourceColumn: AnomalyCategory
+
+		annotation SummarizationSetBy = Automatic
+
+	column ControlExceptionFlag
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 7407892c-d0a6-4f9c-a759-7811d26c746b
+		summarizeBy: none
+		sourceColumn: ControlExceptionFlag
+
+		annotation SummarizationSetBy = Automatic
+
+	column RiskScore
+		dataType: int64
+		formatString: 0
+		lineageTag: ef50ed4b-39b6-4919-a45b-3dc0b0921667
+		summarizeBy: sum
+		sourceColumn: RiskScore
+
+		annotation SummarizationSetBy = Automatic
+
+	column LogDate
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8e7c32c1-3883-4fea-a27b-20cadc83f288
+		summarizeBy: none
+		sourceColumn: LogDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column RiskTier
+		dataType: string
+		lineageTag: 1a29d972-a103-4a47-9eb8-58d69a589f93
+		summarizeBy: none
+		sourceColumn: RiskTier
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Silver_AuditLogs = m
+		mode: import
+		queryGroup: 04_Governance_Audit
+		source =
+				let
+				    Source = Bronze_AuditLogs,
+				    TypedColumns = Table.TransformColumnTypes(
+				        Source,
+				        {
+				            {"LogID", type text},
+				            {"Timestamp", type datetime},
+				            {"UserPrincipalName", type text},
+				            {"Role", type text},
+				            {"Department", type text},
+				            {"TargetLayer", type text},
+				            {"TargetAsset", type text},
+				            {"ActionType", type text},
+				            {"RowsReturned", Int64.Type},
+				            {"ExecutionDurationMs", Int64.Type},
+				            {"ClientIP", type text},
+				            {"AccessedPII", type logical},
+				            {"IsApprovedChange", type logical},
+				            {"AnomalyCategory", type text},
+				            {"ControlExceptionFlag", type logical},
+				            {"RiskScore", Int64.Type}
+				        },
+				        "en-US"
+				    ),
+				    AddLogDate = Table.AddColumn(TypedColumns, "LogDate", each Date.From([Timestamp]), type date),
+				    AddRiskTier = Table.AddColumn(
+				        AddLogDate,
+				        "RiskTier",
+				        each if [RiskScore] >= 75 then "Critical"
+				             else if [RiskScore] >= 40 then "Elevated"
+				             else "Normal",
+				        type text
+				    )
+				in
+				    AddRiskTier
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
